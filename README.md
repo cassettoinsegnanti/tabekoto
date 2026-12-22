@@ -6,7 +6,7 @@ Il nome unisce *taberu*, «mangiare», e *kotoba*, «parola».
 
 **Gioca:** https://cassettoinsegnanti.github.io/tabekoto/
 
-Pensato per la classe terza della secondaria di primo grado. Non chiede registrazione: la partita si salva nel browser, e quello che si scrive non viene inviato a nessuno. Tutto il gioco è nel file `index.html`.
+Pensato per la classe terza della secondaria di primo grado. Non chiede registrazione: la partita si salva nel browser, e quello che si scrive non viene inviato a nessuno. Un contatore (GoatCounter, senza cookie) registra soltanto le aperture della pagina. Tutto il gioco è nel file `index.html`.
 
 ## Crediti
 
