@@ -583,6 +583,8 @@ function verifica(n){const c=S.cre.past;c.W=c.W.filter(w=>w.t&&w.f);
   c.r=C.controlla({testo:c.testo,tk:c.tk,own:c.own,vb:c.vb,V:V(),W:c.W,co:c.co,ok:c.ok});c.prove+=n;
   if(c.r.ok)mangia();else{c.st={p:'err',k:0};if(n){spu=16;const u=$('#uovo');u.classList.remove('bleah');void u.offsetWidth;setTimeout(()=>u.classList.add('bleah'),2000)}voce=rnd(['Mmh. Questa non scende.','C\'è qualcosa di duro in mezzo.','Burp. No, aspetta.']);mostra()}}
 function registra(c,h,no){const err=[...c.r.princ,...c.r.vag.flat(),...c.r.coo.flatMap(x=>x.m),...c.r.testo.e,...c.r.testo.ign.map(g=>`«${g.w}» non è nel dizionario.`)];S.diario.push({q:Date.now(),v:c.v,W:c.W,testo:c.testo.trim()===c.testo?c.testo:c.testo,tk:c.tk,own:c.own,co:c.co,vb:c.vb,prove:c.prove,h,no,err:no?err:[],ani:S.cre.nome})}
+// contatore anonimo: solo il fatto che è successo, mai nomi o frasi
+function conta(nata){try{const G=window.goatcounter;if(!G?.count)return;if(nata)G.count({path:'tabekoto-creatura-nata',title:'Tabekoto: creatura nata',event:true,no_session:true});G.count({path:'tabekoto-periodo-mangiato',title:'Tabekoto: periodo mangiato',event:true,no_session:true})}catch(e){}}
 function mangia(){const b=S.cre,c=b.past,W=c.W,n=W.length,im=W.filter(w=>w.f==='i').length,div=new Set(W.map(w=>w.t)).size,note=[],prima=nomeSpecie();
   let h=W.reduce((a,w)=>a+(w.f==='i'?12:8),0);if(n===2&&div===2)h=24;if(n===3&&div===3)h=im?48:32;if(n>1&&div<n)note.push('Due subordinate dello stesso tipo saziano meno di due diverse.');
   const rec=b.pasti.slice(-4).flatMap(p=>p.W.map(w=>w.t+w.f)),fr=W.reduce((a,w)=>a+[1,.85,.65,.45,.3][Math.min(4,rec.filter(x=>x===w.t+w.f).length)],0)/n;if(fr<.8)note.push('Però è il solito menu: gli stessi tipi, ripetuti, saziano sempre meno.');h*=fr;
@@ -590,7 +592,7 @@ function mangia(){const b=S.cre,c=b.past,W=c.W,n=W.length,im=W.filter(w=>w.f==='
   if(b.um>=70){h*=1.25;note.push('È di buon umore e digerisce meglio.')}if(b.cacche>1){h*=.75;note.push('Con quello sporco in giro mangia malvolentieri.')}if(b.mal){h*=.5;note.push(gg('È malato','È malata')+' e ha poco appetito: questo pasto vale la metà.')}
   if(c.own.some(o=>o===7||o===8)){b.um=Math.min(100,b.um+6);note.push('La coordinata è il contorno: non sazia, ma mette di buon umore.')}
   h=Math.max(2,Math.round(h));b.e=Math.min(96,b.e+h);b.tot+=h;W.forEach(w=>b.conta[w.t]++);if(!b.pasti.length){b.ult=Date.now();b.schiuso=Date.now()}
-  registra(c,h,false);b.pasti.push({v:c.v,W,testo:c.testo});if(b.cacche<3&&!b.pross)b.pross=Date.now()+(b.pasti.length===1?2*6e4:3*H);
+  registra(c,h,false);b.pasti.push({v:c.v,W,testo:c.testo});conta(b.pasti.length===1);if(b.cacche<3&&!b.pross)b.pross=Date.now()+(b.pasti.length===1?2*6e4:3*H);
   c.fase='fatto';c.fatto={h,note,cresce:nomeSpecie()!==prima};voce='';if(b.pasti.length===1){sch=matchMedia('(prefers-reduced-motion:reduce)').matches?6:20;voce='Crac.';c.fase='fatto';b.past=null;S.pag='schiusa'}else{mast=14;if(nomeSpecie()!==prima)festa('stelle',26);else festa('cuori',h>=24?26:h>=12?16:10)}mostra();scrollTo({top:0,behavior:'smooth'})}
 
 // ---------- estrazione dei verbi ----------
