@@ -520,7 +520,7 @@ const pezzo=(p,k)=>{const w=p.tk.filter((_,i)=>p.own[i]===k).map(t=>t.w),j=a=>es
 const cl=(p,o,n)=>n&&o===0&&p.q?.length&&!p.st?.fix?'on':o===7||o===8?`o${p.co?.[o]||0} co k${o}`:'o'+o;
 const giro=p=>[0,...[8,7].filter(k=>p.own.includes(k)||p.st.k===k),...p.W.map((_,i)=>i+1),...(p.own.includes(9)||p.st.k===9?[9]:[])];
 // Percorso: 1 tutti i verbi, 2 principale e sue coordinate, 3 subordinate e loro coordinate, 4 una proposizione alla volta
-const PASSI={verbi:'Passo 1 di 4 · Tutti i verbi',cop:'Passo 2 di 4 · La principale e le sue coordinate',cos:'Passo 3 di 4 · Le subordinate e le loro coordinate',par:4,tipo:4,forma:4,acosa:4,fine:'Pronto da mangiare'};
+const PASSI={verbi:'Passo 1 di 4 · Tutti i verbi',cop:'Passo 2 di 4 · La principale',cos:'Passo 3 di 4 · Le subordinate',par:4,tipo:4,forma:4,acosa:4,fine:'Pronto da mangiare'};
 const grup=p=>C.gruppi(p.tk,p.vb),dire=(p,g)=>'«'+esc(g.map(i=>p.tk[i].w).join(' '))+'»';
 const verboDi=(p,k)=>{const g=grup(p).find(g=>p.own[g[0]]===k);return g?dire(p,g):''};
 // frase in cui si vedono solo i verbi, ciascuno con il suo ruolo
@@ -528,8 +528,8 @@ function fraseV(c){let o='',a=0;const G=grup(c),ro={};G.forEach((g,n)=>g.forEach
 function passo(p){const st=p.st,k=st.k,W=p.W[k-1],sub=k===9?'questa proposizione':k>6?'questa coordinata':'questa subordinata';let tit,cor='',tasti='',tocca=false,verbi=false;
   const av=`<button class="go" data-a="avanti">${st.fix?'Riprova a darglielo':'Avanti'}</button>`,ind='<button data-a="indietro">Indietro</button>';
   if(st.p==='verbi'){verbi=tocca=true;tit='Tocca tutti i verbi';cor=st.manca?'<b>Ne manca almeno uno.</b> Rileggi la frase una parola alla volta: chi fa qualcosa? Che cosa fa?':'Nei tempi composti tocca anche l\'ausiliare. Contano anche infiniti, gerundi e participi, se reggono una proposizione.';tasti=av+(st.manca?'<button data-a="tutti">No, ci sono tutti</button>':'')+ind}
-  if(st.p==='cop'){verbi=tocca=true;tit='Quali sono i verbi della principale e delle sue coordinate?';cor=st.sba||`Toccali. Quello della principale è «${p.v}», coniugato. Se non ci sono coordinate, tocca solo quello.`;tasti=av+ind}
-  if(st.p==='cos'){verbi=tocca=true;tit='Questi sono delle subordinate. Qualcuno è di una loro coordinata?';cor='Una coordinata a una subordinata le si affianca con e, o, ma: «che è malato <b>e ha fame</b>». Tocca solo i verbi di queste coordinate. Se non ce ne sono, vai avanti.';tasti=av+ind}
+  if(st.p==='cop'){verbi=tocca=true;tit='Quali sono i verbi della principale e, se ci sono, delle sue coordinate?';cor=st.sba||`Toccali. Quello della principale è «${p.v}», coniugato. Se non ci sono coordinate, tocca solo quello.`;tasti=av+ind}
+  if(st.p==='cos'){verbi=tocca=true;tit='Restano i verbi delle subordinate e, se ci sono, delle loro coordinate. Quali sono delle coordinate?';cor='Una coordinata a una subordinata le si affianca con e, o, ma: «che è malato <b>e ha fame</b>». Se non ce ne sono, vai avanti senza toccare niente.';tasti=av+ind}
   if(st.p==='vp'){tit='Tocca il verbo della principale';cor=`Solo quello: è «${p.v}», coniugato. Se è un tempo composto, tocca anche l'ausiliare.`;tasti=av+ind;tocca=true}
   if(st.p==='par'){tit=k>6?`Colora la coordinata di ${verboDi(p,k)}`:`Colora la subordinata di ${verboDi(p,k)}`;cor=k>6?'Trascina sulle sue parole, compresa la congiunzione.':'Trascina sulle sue parole, compresa quella che la introduce. Il verbo c\'è già.';tasti=av+ind;tocca=true;
     if(st.fix){tit='Tocca le parole sbagliate';cor='A ogni tocco la parola cambia proposizione. Se trascini, anche le altre prendono lo stesso colore.';
