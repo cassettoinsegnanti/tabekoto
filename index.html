@@ -117,7 +117,7 @@ function correttore(L,VB){
 
   function controllaTesto(testo,tk,okParole=[]){
     const e=[],note=[],t=testo.trim();
-    if(tk.length<4)e.push('Il periodo è troppo corto: qui non può esserci una subordinata.');
+    if(tk.length<3)e.push('Il periodo è troppo corto: qui non può esserci una subordinata.');
     if(/[.!?…]["»”)]?\s+\S/.test(t.replace(/\.\.\./g,'…')))e.push('Hai scritto più di un periodo: unisci tutto in un solo periodo.');
     if(!/[.!?…]["»”)]?$/.test(t))e.push('Manca il segno di punteggiatura finale.');
     if(tk[0]&&!tk[0].cap)e.push('Il periodo comincia con la lettera maiuscola.');
@@ -202,20 +202,28 @@ function correttore(L,VB){
       if(W.f==='i'&&['che','perchè','poichè','siccome'].includes(p1))m.push(`Le implicite non hanno la parolina-gancio ${q(tk[a])}.`)}
     if(m.length)return[...new Set(m)];
     const inf=N.some(i=>T(tk[i]).has('F')),ger=N.some(i=>T(tk[i]).has('G')),comp=W.t==='ogg'||W.t==='sogg';
+    const pred=i=>{let j=i;while(j>0&&vb[j-1]&&own[j-1]===own[i])j--;return tk.slice(j,i+1).map(t=>t.w).join(' ')};
     let RG=null;if(comp){RG=reggente(tk,own,vb,k,a,V,mot,W.t);if(!RG&&mot>=0&&REG[V.v])RG={i:mot,...REG[V.v]};
       if(RG&&RG.v==='convenire'&&concorda(tk,own,RG.i))RG={...RG,g:'ogg',di:1,sub:false,conc:1};
       if(!RG)return['La completiva deve dipendere da un verbo che la regge: qui non lo trovo.'];
-      if(RG.g===null&&RG.lib)return[`«${RG.v}» non regge un'${nome}. Falla dipendere da un altro verbo, per esempio: «… perché crede che…».`];
-      const si=RG.i>0&&tk[RG.i-1].n==='si'&&T(tk[RG.i]).has('I2')&&['dire','sapere','pensare','credere','temere','sperare','affermare','sostenere','raccontare','capire','vedere','sentire','notare'].includes(RG.v);
-      if(RG.g==='ogg'&&W.t==='sogg'&&!si)return[`Dipende da «${tk[RG.i].w}», che ha già un soggetto: la subordinata fa da complemento oggetto, quindi è un'oggettiva.`];
-      if(RG.g==='sogg'&&W.t==='ogg')return[`Dipende da «${RG.ess?RG.v.replace(/^essere/,tk[RG.i].w):tk[RG.i].w}», che è impersonale: la subordinata fa da soggetto, quindi è una soggettiva.`];
-      if(si&&W.t==='ogg')return[`Con «si ${tk[RG.i].w}» la reggente è impersonale: la subordinata diventa soggettiva. Dai un soggetto al verbo.`]}
+      if(RG.g===null&&RG.lib)return[`«${RG.v}» non regge ${W.t==='ogg'?"un'":'una '}${nome}. Falla dipendere da un altro verbo, per esempio: «… perché crede che…».`];
+      const R1=tk[RG.i-1],R2=tk[RG.i-2],e3=t=>t&&['è','era','fu','sarà','sia','sarebbe','fosse'].includes(t.n),simp=R1?.n==='si'&&T(tk[RG.i]).has('I2')||(R1?.n==='si'&&['C2','S2'].some(c=>T(tk[RG.i]).has(c))),comps=R2?.n==='si'&&e3(R1)&&has(T(tk[RG.i]),'P');
+      const rifl=['ricordare','dimenticare','immaginare','confessare','sognare','aspettare','promettere','giurare'].includes(RG.v);
+      // «è stato detto che», «fu deciso che»: passivo, la subordinata è il soggetto
+      const pass=RG.g==='ogg'&&!RG.ess&&!RG.conc&&/o$/.test(tk[RG.i].n)&&has(T(tk[RG.i]),'P')&&((R1?.n==='stato'&&(e3(R2)||(tk[RG.i-3]&&e3(tk[RG.i-3]))))||(e3(R1)&&!['mi','ti','si','ci','vi'].includes(R2?.n)));
+      // «è certo che», «è triste che»: senza un soggetto espresso è impersonale
+      const incerto=RG.ess&&RG.g==='ogg'&&e3(tk[RG.i])&&/[oe]$/.test(tk[RG.i+1]?.n||'');
+      if(incerto)RG={...RG,g:W.t,sub:false};
+      const si=(simp||comps)&&RG.g==='ogg'&&!rifl,due=(simp||comps)&&RG.g==='ogg'&&rifl;if(due)RG={...RG,g:W.t};if(pass)RG={...RG,g:'sogg'};
+      if(RG.g==='ogg'&&W.t==='sogg'&&!si)return[`Dipende da «${pred(RG.i)}», che ha già un soggetto: la subordinata fa da complemento oggetto, quindi è un'oggettiva.`];
+      if(RG.g==='sogg'&&W.t==='ogg')return[`Dipende da «${RG.ess?RG.v.replace(/^essere/,tk[RG.i].w):pred(RG.i)}», che è impersonale: la subordinata fa da soggetto, quindi è una soggettiva.`];
+      if(si&&W.t==='ogg')return[`Con «si ${pred(RG.i)}» la reggente è impersonale: la subordinata diventa soggettiva. Dai un soggetto al verbo.`]}
     const congSolo=F.length&&F.every(i=>has(T(tk[i]),'S')&&!has(T(tk[i]),'I')),congPuo=F.some(i=>has(T(tk[i]),'S')||has(T(tk[i]),'C')||T(tk[i]).has('U'));
     if(comp){
       const V=RG,mot=RG.i,dopo=a>mot,vicino=dopo&&a-mot<=8;
       if(W.f==='e'){
         const senzaChe=dopo&&(V.sub||V.conc||V.ess)&&F.length&&has(T(tk[F[0]]),'S')&&ix.filter(i=>i<F[0]).every(i=>PRON.has(tk[i].n)||has(T(tk[i]),'N')||DET.has(tk[i].n)||T(tk[i]).has(ESSERE)||T(tk[i]).has(AVERE))&&ix.indexOf(F[0])<4&&!CAUS1.has(p1)&&!w.includes('che');
-        if(senzaChe);else if(p1!=='che'&&p1!=='come'&&p1!=="ch'")m.push(CAUS1.has(p1)?`${q(tk[a])} introduce una causale, non un'${nome}.`:w.includes('che')?'La parolina-gancio «che» deve essere la prima parola della subordinata: controlla da dove l\'hai fatta cominciare.':`Un'${nome} si aggancia con «che».`);
+        if(senzaChe);else if(p1!=='che'&&p1!=='come'&&p1!=="ch'")m.push(CAUS1.has(p1)?`${q(tk[a])} introduce una causale, non ${W.t==='ogg'?"un'":'una '}${nome}.`:w.includes('che')?'La parolina-gancio «che» deve essere la prima parola della subordinata: controlla da dove l\'hai fatta cominciare.':`${W.t==='ogg'?"Un'":'Una '}${nome} si aggancia con «che».`);
         else{
           if(!dopo&&!(W.t==='sogg'&&a===0))m.push(`La subordinata deve dipendere da «${V.v}»: mettila dopo il verbo che la regge.`);
           else if(pre&&!pre.vb&&!V.ess&&nomeAlto(tk,a-1)&&!pre.cap&&!T(pre).has('D')&&!tk.slice(mot+1,a).some(t=>PREP.has(t.n))&&!['mi','ti','gli','le','ci','vi'].includes(pre.n)&&own[a-1]!==k)m.push(`«che» viene subito dopo ${q(pre)} e si riferisce a quel nome: è una relativa. Qui «che» deve dipendere da «${V.v}».`);
@@ -224,9 +232,9 @@ function correttore(L,VB){
         }
       }else{
         const di=p1==='di'||p1==="d'";
-        if(!inf)m.push(`Un'${nome} si costruisce con l'infinito, non con ${ger?'il gerundio':'il participio'}.`);
+        if(!inf)m.push(`${W.t==='ogg'?"Un'":'Una '}${nome} si costruisce con l'infinito, non con ${ger?'il gerundio':'il participio'}.`);
         else if(!dopo&&!(W.t==='sogg'&&(a===0||mot>a)))m.push(`La subordinata deve dipendere da «${V.v}»: mettila dopo il verbo che la regge.`);
-        else if(['a','ad','per','da','con','in','senza','dopo'].includes(p1))m.push(`${q(tk[a])} + infinito non forma un'${nome}${V.di===1?': dopo «'+V.v+'» serve «di».':'.'}`);
+        else if(['a','ad','per','da','con','in','senza','dopo'].includes(p1))m.push(`${q(tk[a])} + infinito non forma ${W.t==='ogg'?"un'":'una '}${nome}${V.di===1?': dopo «'+V.v+'» serve «di».':'.'}`);
         else if(!di&&V.v==='volere')m.push('«Volere» + infinito («voglio partire») è un unico predicato, non una subordinata.');
         else if(V.di===1&&!di)m.push(V.v==='sapere'?'«Sapere» + infinito («so nuotare») è un unico predicato. Per avere una subordinata scrivi «so di…».':pre&&(pre.n==='di'||pre.n==="d'")?'La preposizione «di» fa parte della subordinata: colorala insieme al resto.':`Dopo «${V.v}» l'infinito vuole la preposizione «di».`);
         else if(V.di===0&&di)m.push(`Dopo «${V.v}» l'infinito si lega direttamente, senza «di».`);
@@ -511,7 +519,7 @@ function pesca(){const c=S.cre,x=Math.random(),gr=x<.42?'ogg':x<.75?'sogg':'lib'
 const daCapo=c=>{c.st={p:'verbi',k:0};c.W=[];c.co={};c.ru={};c.q=[];c.hist=[];c.own=c.tk.map(()=>0);c.vb=c.tk.map(()=>false)};
 const V=()=>VERBI.find(x=>x.v===S.cre.past.v);
 function nutri(){const c=S.cre;if(!c.past)pesca();const p=c.past;
-  const testa=`<p style="margin:0">Il verbo della principale è</p><div class="verbo">${p.v}</div>${p.vg&&p.fase!=='fatto'?`<p><b>Pasto doppio:</b> se tra le subordinate c'è una <b>${nomeW(p.vg).toLowerCase()}</b>, con un altro verbo, sazia il doppio.</p>`:''}`;
+  const testa=`<p style="margin:0">Il verbo della principale è</p><div class="verbo">${p.v}</div>${p.vg&&p.fase!=='fatto'?`<p><b>Pasto doppio:</b> se tra le subordinate c'è ${p.vg.t==='ogg'?'un\'':'una '}<b>${nomeW(p.vg).toLowerCase()}</b>, con un altro verbo, sazia il doppio.</p>`:''}`;
   if(p.fase==='scrivi'){pan.innerHTML=testa+`<p>Scrivi un periodo: «${p.v}» va nella principale, coniugato come vuoi. Poi aggiungi una, due o tre subordinate.</p><textarea id="testo" spellcheck="false" autocomplete="off" autocorrect="off" aria-label="Il tuo periodo">${esc(p.testo)}</textarea>
     <div class="riga" style="margin-top:12px"><button class="go" data-a="analizza">Avanti</button><button data-a="altro">Altro verbo</button></div>
     <details style="margin-top:18px"><summary>Quanto sazia?</summary><div class="dieta" style="grid-template-columns:minmax(0,1fr) auto;padding-bottom:12px"><span>Solo la principale</span><b>niente</b><span>1 esplicita</span><b>8 ore</b><span>1 implicita</span><b>12 ore</b><span>2 di tipo diverso</span><b>1 giorno</b><span>3, con almeno un'implicita</span><b>2 giorni</b><span>Coordinate</span><b>non saziano, ma lo rallegrano</b></div></details>${attrezzi()}`;
@@ -561,7 +569,7 @@ function toccaVerbi(){const c=S.cre.past,z=$('#par'),uno=i=>{const st=c.st;
   z.onclick=e=>{const b=e.target.closest('b');if(b)uno(+b.dataset.i)};z.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.i){e.preventDefault();uno(+e.target.dataset.i)}}}
 function errori(c){const r=c.r,E=[];r.testo.e.forEach(m=>E.push({n:'Scrittura',m:esc(m),k:-1}));
   r.testo.ign.forEach(g=>E.push({n:'Ortografia',k:-1,m:`«${esc(g.w)}» non è nel dizionario.${g.s.length?` Forse volevi scrivere ${g.s.map(s=>'«'+esc(s)+'»').join(' o ')}?`:' Controlla come l\'hai scritta.'}${g.a?' Attento all\'accento.':` <button data-a="okpar" data-v="${esc(g.n)}">È giusta così</button>`}`}));
-  r.princ.forEach(m=>E.push({n:'Principale',m:esc(m)+(c.vg&&m.includes('finito in una subordinata')?` Il pasto doppio riguarda il tipo di subordinata, non il verbo: la ${nomeW(c.vg).toLowerCase()} va fatta con un altro verbo.`:''),k:0}));r.vag.forEach((v,i)=>v.forEach(m=>E.push({n:nomeW(c.W[i]),m:esc(m),k:i+1})));r.coo.forEach(x=>x.m.forEach(m=>E.push({n:nomeK(c,x.k),m:esc(m),k:x.k})));return E}
+  r.princ.forEach(m=>E.push({n:'Principale',m:esc(m)+(c.vg&&m.includes('finito in una subordinata')?` Il pasto doppio riguarda il tipo di subordinata, non il verbo: ${c.vg.t==='ogg'?'l\'':'la '}${nomeW(c.vg).toLowerCase()} va fatta con un altro verbo.`:''),k:0}));r.vag.forEach((v,i)=>v.forEach(m=>E.push({n:nomeW(c.W[i]),m:esc(m),k:i+1})));r.coo.forEach(x=>x.m.forEach(m=>E.push({n:nomeK(c,x.k),m:esc(m),k:x.k})));return E}
 function pennello(){const c=S.cre.past,st=c.st,z=$('#par'),fix=st.p==='par'&&st.fix;let pen=st.p==='par'?st.k:'v';let da=null,base;const dip=()=>z.querySelectorAll('b').forEach((b,i)=>b.className=cl(c,c.own[i],!c.vb[i])+(c.vb[i]?' vb':''));
   const uno=i=>{if(pen==='v'){if(c.own[i]!==st.k&&!c.vb[i]){toast(st.k?'Quella parola non è tra quelle che hai colorato.':'Quella parola è in una subordinata.');return}c.vb[i]=!c.vb[i]}else if(fix){const G=giro(c);pen=c.own[i]=G[(G.indexOf(c.own[i])+1)%G.length]}else if(c.vb[i]){if(c.own[i]!==pen)toast('Quello è il verbo di un\'altra proposizione.')}else if(c.own[i]!==pen)c.own[i]=pen;else{const q=c.sotto?.[i]??0;c.own[i]=q===pen?0:q}};
   const fine=()=>{if(da!==null){da=null;salva()}};
@@ -591,7 +599,7 @@ function forme(v,t,p){const c=CON[v];if(t[2]==='g')return[c.g];if(t[2]!==undefin
   const out=[],aus=c.a==='x'?['avere','essere']:[c.a==='e'?'essere':'avere'];for(const a of aus)for(const pt of c.p.split('/')){const x=t[3]==='g'?[CON[a].g]:t[3]==='f'?[a,a.slice(0,-1)]:CON[a].t[t[3]][p].split('/');
     const r=a==='avere'?[pt]:(t[3]==='g'||t[3]==='f')?['o','a','i','e'].map(z=>pt.slice(0,-1)+z):p<3?[pt,pt.slice(0,-1)+'a']:[pt.slice(0,-1)+'i',pt.slice(0,-1)+'e'];for(const y of x)for(const z of r)out.push(y+' '+z)}return out}
 function estrai(){const G=S.cre.gio,R=S.cre.ripassa;let v,t,p;if(R.length&&Math.random()<.4&&!G.usati.includes(R[0].join())){[v,t,p]=R.shift()}else do{v=rnd(Object.keys(CON));t=Math.random()*TEMPI.length|0;p=Math.random()*6|0}while(TEMPI[t][4]>liv()||G.usati.includes([v,t,p].join()));G.usati.push([v,t,p].join());G.cur=[v,t,p];G.risp=null}
-function gioca(){const c=S.cre,G=c.gio;if(!stadio()){pan.innerHTML='<h2>È ancora un uovo</h2><p>Prima deve nascere: scrivile un periodo.</p><button class="go" data-a="vai" data-v="nutri">Nutri</button>';return}
+function gioca(){const c=S.cre,G=c.gio;if(!stadio()){pan.innerHTML='<h2>È ancora un uovo</h2><p>Prima deve nascere: dagli un periodo da mangiare.</p><button class="go" data-a="vai" data-v="nutri">Nutri</button>';return}
   if(c.mal){pan.innerHTML=`<h2>${gg('È malato','È malata')}</h2><p>Non ha voglia di giocare. Prima va ${gg('curato','curata')}.</p><button class="go" data-a="vai" data-v="pulisci">${c.cacche?'Pulisci':'Dai la medicina'}</button>`;return}
   if(!G){pan.innerHTML=`<h2>L'estrazione dei verbi</h2><p>Escono cinque verbi con modo, tempo e persona. Tu scrivi la forma giusta. Con due fai ambo, con tre terno, con quattro quaterna, con cinque cinquina.</p><p>Giocare non sazia, ma <b>con il buon umore digerisce meglio</b>. Più cresce, più i tempi si fanno difficili.</p><p><b>Umore</b></p><div class="bar"><i style="width:${c.um}%"></i></div><p style="margin-top:18px"><button class="go" data-a="via">Estrai</button></p>`;return}
   const n=G.es.length,pal=`<div class="num" aria-label="Risultati">${[0,1,2,3,4].map(i=>`<span class="${i<n?(G.es[i]?'g':'s'):''}">${i<n?(G.es[i]?'✓':'✗'):i+1}</span>`).join('')}</div>`;
@@ -641,7 +649,7 @@ const A={
   col:v=>{S.col=+v;menu();document.querySelectorAll('.col button').forEach((b,i)=>b.setAttribute('aria-pressed',i==v));salva()},
   nasci:()=>{S.prof=$('#prof').value.trim();nasci('',Math.random()<.5?'m':'f');S.pag='nutri';S.sel=0;mostra(1);scrollTo(0,0)},
   nuovo:()=>{S.cre=null;S.pag='nascita';mostra(1)},
-  analizza:()=>{const c=S.cre.past;if(dividi(c.testo,L).length<4){toast('Scrivi prima il periodo completo.');return}const torna=c.st&&c.W.length&&c.W.every(w=>w.t&&w.f)&&c.r;rifaiParole(c);if(gia(c)){toast('Questa l\'ha già mangiata. Scrivine una diversa.');return}c.fase='segna';if(torna)verifica(1);else{const stessi=c.hist&&!c.q?.length&&c.vb.length===c.tk.length?c.vb:null;daCapo(c);if(stessi)c.vb=stessi;mostra()}},
+  analizza:()=>{const c=S.cre.past;if(dividi(c.testo,L).length<3){toast('Scrivi prima il periodo completo.');return}const torna=c.st&&c.W.length&&c.W.every(w=>w.t&&w.f)&&c.r;rifaiParole(c);if(gia(c)){toast('Questa l\'ha già mangiata. Scrivine una diversa.');return}c.fase='segna';if(torna)verifica(1);else{const stessi=c.hist&&!c.q?.length&&c.vb.length===c.tk.length?c.vb:null;daCapo(c);if(stessi)c.vb=stessi;mostra()}},
   riscrivi:()=>{S.cre.past.fase='scrivi';mostra();$('#testo').focus()},altro:()=>{pesca();mostra()},ancora:()=>{S.cre.past=null;mostra(1);scrollTo({top:0,behavior:'smooth'})},
   tutti:()=>{S.cre.past.st.sicuro=1;A.avanti()},ricomincia:()=>{const c=S.cre.past;daCapo(c);mostra()},
   avanti:()=>{const c=S.cre.past,st=c.st,k=st.k,poi=x=>{ricorda(c);x();mostra()};
