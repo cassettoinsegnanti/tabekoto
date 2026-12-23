@@ -182,6 +182,13 @@ function correttore(L,VB){
     const c=accordo(tk,p.ix,0);if(c)m.push(c);
     return[...new Set(m)]}
 
+  // «abbiamo convenuto che…» = concordare: ha un soggetto, quindi regge un'oggettiva. «Conviene che…» resta impersonale
+  function concorda(tk,own,i){const s=T(tk[i]);
+    for(let j=i-1;j>=0&&i-j<4;j--)if(T(tk[j]).has(AVERE)&&fin(T(tk[j])))return has(s,'P');
+    if(has(s,'P')&&!fin(s))return false;
+    const P=[...s].filter(c=>/^[ISC]\d/.test(c)).map(c=>+c[1]);if(P.length&&!P.includes(2))return true;
+    let j=i-1;while(j>=0&&PRON.has(tk[j].n))j--;return j>=0&&own[j]===own[i]&&!tk.slice(0,j+1).some((t,k)=>own[k]===own[i]&&PREP.has(t.n)&&k>j-3)&&!has(T(tk[j]),'I')&&(tk[j].cap&&!T(tk[j]).has('B')||has(T(tk[j]),'N'))&&!['ora','oggi','domani','forse','spesso','allora','quindi'].includes(tk[j].n)}
+
   function controllaVagone(tk,own,vb,k,W,V,testo){
     const p=prop(tk,own,vb,k),nome={ogg:'oggettiva',sogg:'soggettiva',rel:'relativa',caus:'causale'}[W.t]+' '+(W.f==='e'?'esplicita':'implicita');
     if(!p.ix.length)return[`Manca la ${nome}: non le hai assegnato nessuna parola.`];
@@ -196,6 +203,7 @@ function correttore(L,VB){
     if(m.length)return[...new Set(m)];
     const inf=N.some(i=>T(tk[i]).has('F')),ger=N.some(i=>T(tk[i]).has('G')),comp=W.t==='ogg'||W.t==='sogg';
     let RG=null;if(comp){RG=reggente(tk,own,vb,k,a,V,mot,W.t);if(!RG&&mot>=0&&REG[V.v])RG={i:mot,...REG[V.v]};
+      if(RG&&RG.v==='convenire'&&concorda(tk,own,RG.i))RG={...RG,g:'ogg',di:1,sub:false,conc:1};
       if(!RG)return['La completiva deve dipendere da un verbo che la regge: qui non lo trovo.'];
       if(RG.g===null&&RG.lib)return[`«${RG.v}» non regge un'${nome}. Falla dipendere da un altro verbo, per esempio: «… perché crede che…».`];
       const si=RG.i>0&&tk[RG.i-1].n==='si'&&T(tk[RG.i]).has('I2')&&['dire','sapere','pensare','credere','temere','sperare','affermare','sostenere','raccontare','capire','vedere','sentire','notare'].includes(RG.v);
@@ -206,7 +214,8 @@ function correttore(L,VB){
     if(comp){
       const V=RG,mot=RG.i,dopo=a>mot,vicino=dopo&&a-mot<=8;
       if(W.f==='e'){
-        if(p1!=='che'&&p1!=='come'&&p1!=="ch'")m.push(CAUS1.has(p1)?`${q(tk[a])} introduce una causale, non un'${nome}.`:w.includes('che')?'La parolina-gancio «che» deve essere la prima parola della subordinata: controlla da dove l\'hai fatta cominciare.':`Un'${nome} si aggancia con «che».`);
+        const senzaChe=dopo&&(V.sub||V.conc||V.ess)&&F.length&&has(T(tk[F[0]]),'S')&&ix.filter(i=>i<F[0]).every(i=>PRON.has(tk[i].n)||has(T(tk[i]),'N')||DET.has(tk[i].n)||T(tk[i]).has(ESSERE)||T(tk[i]).has(AVERE))&&ix.indexOf(F[0])<4&&!CAUS1.has(p1)&&!w.includes('che');
+        if(senzaChe);else if(p1!=='che'&&p1!=='come'&&p1!=="ch'")m.push(CAUS1.has(p1)?`${q(tk[a])} introduce una causale, non un'${nome}.`:w.includes('che')?'La parolina-gancio «che» deve essere la prima parola della subordinata: controlla da dove l\'hai fatta cominciare.':`Un'${nome} si aggancia con «che».`);
         else{
           if(!dopo&&!(W.t==='sogg'&&a===0))m.push(`La subordinata deve dipendere da «${V.v}»: mettila dopo il verbo che la regge.`);
           else if(pre&&!pre.vb&&!V.ess&&nomeAlto(tk,a-1)&&!pre.cap&&!T(pre).has('D')&&!tk.slice(mot+1,a).some(t=>PREP.has(t.n))&&!['mi','ti','gli','le','ci','vi'].includes(pre.n)&&own[a-1]!==k)m.push(`«che» viene subito dopo ${q(pre)} e si riferisce a quel nome: è una relativa. Qui «che» deve dipendere da «${V.v}».`);
